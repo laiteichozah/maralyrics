@@ -4258,6 +4258,86 @@ function initSupportLink() {
   list.append(item);
 }
 
+// ─── Advertisements (Adsterra) ──────────────────────────────────────────────────────────────────────────────────────
+// Banner slots are empty <div class="ad-slot" data-ad="rect|auto"> placeholders in the page (song, article and home pages).
+//   rect = the 300x250 on every screen;  auto = the 728x90 on a screen 768px wide or more, the 300x250 on a smaller one.
+// An ad is loaded only when ALL of these hold: ADS.enabled, the visitor chose "Accept All" on the cookie banner (nothing is asked of
+// or sent to the ad network before that), the visitor is not a crawler or an automated browser, the browser is online and not in
+// data-saver mode; and then only when the slot is about to scroll into view. Each ad runs in its own sandboxed frame without
+// allow-same-origin, so Adsterra's script cannot read the site's storage (the account token) or its page, and two ads on one page
+// cannot overwrite each other's `atOptions`. Clicks open in a new tab (allow-popups, top navigation only after a click).
+const ADS = {
+  enabled: true, // the one switch: false removes every ad from the site (deploy to apply)
+  host: 'https://bauval.org/22/',
+  zones: {
+    rect: { key: 'f153307255a6deb45d276575444f536e', width: 300, height: 250 },
+    banner: { key: 'e25b3cf6070320448a589dca18773f2c', width: 728, height: 90 },
+  },
+};
+
+/** The zone a slot shows, or null. */
+function adZoneFor(kind) {
+  if (kind === 'rect') return ADS.zones.rect;
+  if (kind === 'auto') return window.matchMedia('(min-width: 768px)').matches ? ADS.zones.banner : ADS.zones.rect;
+  return null;
+}
+
+/** May this visitor be shown ads at all? */
+function adsAllowed() {
+  if (!ADS.enabled || isAutomatedVisitor()) return false;
+  if (navigator.onLine === false || navigator.connection?.saveData) return false;
+  return typeof CookieConsent !== 'undefined' && CookieConsent.hasConsent();
+}
+
+/** The page that runs inside the ad's frame: Adsterra's own two scripts, exactly as its dashboard gives them. */
+function adFrameDocument(zone) {
+  const options = JSON.stringify({ key: zone.key, format: 'iframe', height: zone.height, width: zone.width, params: {} });
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank">'
+    + '<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>'
+    + `<script>atOptions = ${options};<\/script>`
+    + `<script data-cfasync="false" src="${ADS.host}${zone.key}"><\/script>`
+    + '</body></html>';
+}
+
+function loadAdSlot(slot, zone) {
+  if (!zone || !/^[0-9a-f]{32}$/.test(zone.key) || slot.querySelector('.ad-slot__frame')) return;
+  const frame = document.createElement('iframe');
+  frame.className = 'ad-slot__frame';
+  frame.width = String(zone.width);
+  frame.height = String(zone.height);
+  frame.title = I18n.t('ads.label');
+  frame.setAttribute('scrolling', 'no');
+  frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+  frame.srcdoc = adFrameDocument(zone);
+  slot.append(frame);
+}
+
+function initAds() {
+  if (!document.querySelector('.ad-slot[data-ad]') || !adsAllowed()) return;
+  for (const slot of document.querySelectorAll('.ad-slot[data-ad]:not([data-ad-ready])')) {
+    const zone = adZoneFor(slot.dataset.ad);
+    if (!zone) continue;
+    slot.dataset.adReady = '1';
+    // Reserve the space now, so the ad does not push the page when it arrives; add the small "Advertisement" label.
+    slot.classList.add('ad-slot--on');
+    slot.style.minHeight = `calc(${zone.height}px + 1.75rem)`;
+    const label = document.createElement('span');
+    label.className = 'ad-slot__label';
+    label.setAttribute('data-i18n', 'ads.label');
+    label.textContent = I18n.t('ads.label');
+    slot.prepend(label);
+    if (!('IntersectionObserver' in window)) { loadAdSlot(slot, zone); continue; }
+    const watcher = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      watcher.disconnect();
+      loadAdSlot(slot, zone);
+    }, { rootMargin: '300px 0px' });
+    watcher.observe(slot);
+  }
+}
+// A visitor who accepts cookies on this page gets the ads at once, without a reload (consent.js announces it).
+document.addEventListener('ml:consent-accepted', initAds);
+
 // ─── First-visit questions: who is asked, and when ──────────────────────────────────────────────────
 // A dialog that asks something of a NEW visitor must not sit on top of the page before the visitor has even looked at it, and a
 // crawler must never meet one: search and ad crawlers and automated browsers (Googlebot, AdSense's crawler, Lighthouse) see the page
@@ -5500,6 +5580,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initAppPromotion();
   initHymnalPromotion();
   initSupportLink();
+  initAds();
   CalendarFeature.init();
   EventDetail.init();
   CalendarPrefs.initSelect();

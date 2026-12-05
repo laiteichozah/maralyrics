@@ -196,7 +196,7 @@ for (const [name, text] of [['Privacy Policy', plain(privacy)], ['Terms', plain(
   check(en[name === 'Terms' ? 'terms' : 'privacy'].date === (html.match(/data-i18n="[a-z]+\.date">([^<]+)</) || [])[1], `${name}: the date in the page matches en.json`);
 }
 check(/Last updated: \w+ \d+, 20\d\d/.test(en.privacy.date) && en.privacy.date === en.terms.date, 'both documents carry the same "Last updated" date');
-for (const word of ['Google', 'Cloudflare Turnstile', 'Resend', 'AdSense', 'YouTube', 'calendar-api.marareih.org', 'Green mark', 'favorites', 'Android', 'delete your account']) check(plain(privacy).includes(word), `the Privacy Policy covers: ${word}`);
+for (const word of ['Google', 'Cloudflare Turnstile', 'Resend', 'Adsterra', 'YouTube', 'calendar-api.marareih.org', 'Green mark', 'favorites', 'Android', 'delete your account']) check(plain(privacy).includes(word), `the Privacy Policy covers: ${word}`);
 check(plain(privacy).includes(`within ${RETENTION_HOURS} hours`), `the retention period for sign-in records (${RETENTION_HOURS} hours) matches the code`);
 for (const word of ['Accounts', 'Green Mark', 'Android App', 'Artist & Composer Profiles', 'Limitation of Liability']) check(Object.values(en.terms).some((v) => String(v).replace(/&amp;/g, '&').includes(word)), `the Terms cover: ${word}`);
 check(fs.readFileSync(path.join(ROOT, 'public/account.html'), 'utf8').includes('href="/terms"') && en.account.legal_notice.includes('/privacy'), 'sign-in / sign-up shows the agreement notice with links to both documents');
