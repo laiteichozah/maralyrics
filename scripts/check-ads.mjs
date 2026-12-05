@@ -83,6 +83,7 @@ for (const [name, zone] of Object.entries(base.ADS.zones)) {
   check(!doc.includes(KEYS[other]), `${zone.page}: carries its own zone only`);
 }
 check(/\/ads\/\*\n  X-Robots-Tag: noindex, nofollow/.test(read('public/_headers')), 'public/_headers also marks /ads/* noindex');
+check(/\/ads\/\*\n(?:  .*\n)*?  Cache-Control: [^\n]*no-transform/.test(read('public/_headers')), 'and sends no-transform, so Cloudflare adds no analytics script to the frame pages (each ad would count as a page view)');
 
 function fakeElement(extra = {}) {
   const el = { dataset: {}, children: [], style: {}, attrs: {}, classList: { add(c) { (el.classes ||= []).push(c); } }, ...extra };

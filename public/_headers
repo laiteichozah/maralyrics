@@ -14,6 +14,8 @@
 # The advertisement frames (public/ads/*): only ever inside our own pages, never a search result.
 /ads/*
   X-Robots-Tag: noindex, nofollow
+  # no-transform: Cloudflare must not add its Web Analytics script to the frame page, or every ad shown would count as a page view.
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 # Private / non-search pages: keep them out of search results even if a crawler is told the URL.
 /admin/*
