@@ -35,6 +35,7 @@ const CookieConsent = (() => {
     hideBanner();
     // Tell the page, so things that wait for this choice (the ads) can start without a reload.
     document.dispatchEvent(new CustomEvent('ml:consent-accepted'));
+    document.dispatchEvent(new CustomEvent('ml:consent-chosen'));
   }
 
   /** Accept essential only — clear non-essential data. */
@@ -51,6 +52,7 @@ const CookieConsent = (() => {
       document.cookie = 'ml_favorites=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/;';
     } catch {}
     hideBanner();
+    document.dispatchEvent(new CustomEvent('ml:consent-chosen'));
   }
 
   /** Hide the banner with animation. */

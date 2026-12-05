@@ -4236,26 +4236,38 @@ function initHymnalPromotion() {
   footerBottom.before(promotion);
 }
 
-// "Buy me a coffee": one plain link at the end of the footer's Support list, to the maintainer's Buy Me a Coffee page. It is only a link:
-// nothing is loaded from that site, no cookie is set and nothing is sent until a visitor chooses to follow it, so it needs no consent.
-const SUPPORT_URL = 'https://buymeacoffee.com/laitei';
-function initSupportLink() {
-  const heading = document.querySelector('.footer [data-i18n="footer.heading_support"]');
-  const list = heading?.parentElement?.querySelector('.footer__links');
-  if (!list || list.querySelector('.footer__support-link')) return;
+// "Buy me a coffee": the floating support button from Buy Me a Coffee (the snippet from its dashboard, attribute for attribute).
+// Unlike an ad it is a plain script: it runs on the page itself and cannot be fenced in a sandboxed frame. So it is kept to the public
+// pages (never the sign-in and account pages, where a password is typed), is never loaded for crawlers or automated browsers, and
+// waits for the visitor's first touch, tap, key or scroll and for the cookie banner to be answered (so it never covers the banner).
+// On a song page it sits higher, clear of the Previous/Next bar.
+const BMC_WIDGET = {
+  src: 'https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js',
+  attributes: {
+    'data-name': 'BMC-Widget', 'data-cfasync': 'false', 'data-id': 'laitei',
+    'data-description': 'Support me on Buy me a coffee!', 'data-message': 'Help us to keep alive MaraLyrics.',
+    'data-color': '#FF813F', 'data-position': 'Right', 'data-x_margin': '18', 'data-y_margin': '18',
+  },
+  songPageYMargin: '84',
+};
 
-  const item = document.createElement('li');
-  const link = document.createElement('a');
-  link.className = 'footer__support-link';
-  link.href = SUPPORT_URL;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.setAttribute('data-i18n', 'footer.link_support');
-  link.setAttribute('data-i18n-title', 'footer.link_support_title');
-  link.textContent = I18n.t('footer.link_support');
-  link.title = I18n.t('footer.link_support_title');
-  item.append('\u2615 ', link);
-  list.append(item);
+function loadSupportWidget() {
+  if (document.querySelector('script[data-name="BMC-Widget"]')) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = BMC_WIDGET.src;
+  for (const [name, value] of Object.entries(BMC_WIDGET.attributes)) script.setAttribute(name, value);
+  if (Utils.getPageType() === 'song') script.setAttribute('data-y_margin', BMC_WIDGET.songPageYMargin);
+  // The widget draws its button when the window announces DOMContentLoaded, which has long passed by now: announce it once more.
+  script.onload = () => window.dispatchEvent(new Event('DOMContentLoaded'));
+  document.body.append(script);
+}
+
+function initSupportWidget() {
+  if (/^\/(account|my-profile)(\.html)?\/?$/.test(window.location.pathname)) return;
+  const start = () => afterFirstInteraction(loadSupportWidget, 2000);
+  if (typeof CookieConsent === 'undefined' || CookieConsent.hasResponded()) start();
+  else document.addEventListener('ml:consent-chosen', start, { once: true });
 }
 
 // ─── Advertisements (Adsterra) ──────────────────────────────────────────────────────────────────────────────────────
@@ -5579,7 +5591,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   initAppPromotion();
   initHymnalPromotion();
-  initSupportLink();
+  initSupportWidget();
   initAds();
   CalendarFeature.init();
   EventDetail.init();
