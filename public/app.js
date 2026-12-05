@@ -4239,7 +4239,8 @@ function initHymnalPromotion() {
 // "Buy me a coffee": the floating support button from Buy Me a Coffee (the snippet from its dashboard, attribute for attribute).
 // Unlike an ad it is a plain script: it runs on the page itself and cannot be fenced in a sandboxed frame. So it is kept to the public
 // pages (never the sign-in and account pages, where a password is typed), is never loaded for crawlers or automated browsers, and
-// waits for the visitor's first touch, tap, key or scroll and for the cookie banner to be answered (so it never covers the banner).
+// waits for the visitor's first touch, tap, key or scroll and for the cookie banner to be answered (so it never covers the banner), and
+// is skipped on a VPN or hosting network, from which Buy Me a Coffee cannot be opened (see onVpnNetwork).
 // On a song page it sits higher, clear of the Previous/Next bar.
 const BMC_WIDGET = {
   src: 'https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js',
@@ -4263,9 +4264,27 @@ function loadSupportWidget() {
   document.body.append(script);
 }
 
+/** Does this visitor's network look like a VPN or a hosting provider? Buy Me a Coffee cannot be opened from those, so no button is shown.
+ *  Asked of our own API, which reads the network name Cloudflare sends with the request. Any doubt (no answer, an error) means "no". */
+async function onVpnNetwork() {
+  try {
+    const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4000) : undefined;
+    const res = await fetch(`${CONFIG.API_BASE}/network`, { cache: 'no-store', signal });
+    if (!res.ok) return false;
+    return (await res.json())?.vpn === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function startSupportWidget() {
+  if (await onVpnNetwork()) return;
+  loadSupportWidget();
+}
+
 function initSupportWidget() {
   if (/^\/(account|my-profile)(\.html)?\/?$/.test(window.location.pathname)) return;
-  const start = () => afterFirstInteraction(loadSupportWidget, 2000);
+  const start = () => afterFirstInteraction(startSupportWidget, 2000);
   if (typeof CookieConsent === 'undefined' || CookieConsent.hasResponded()) start();
   else document.addEventListener('ml:consent-chosen', start, { once: true });
 }

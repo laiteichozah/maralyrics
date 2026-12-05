@@ -290,7 +290,7 @@
         <li><strong>YouTube:</strong> some pages (for example Mara Idol) show video previews. The preview image is loaded from YouTube's servers, and the video player (youtube-nocookie.com) loads only after you click play</li>
         <li><strong>Resend:</strong> sends our service emails (address confirmation and password reset), so it receives your email address and the message</li>
         <li><strong>Community calendar:</strong> events are loaded directly from the community calendar service at calendar-api.marareih.org, which receives your IP address and browser details</li>
-        <li><strong>Buy Me a Coffee:</strong> the floating "Support" button on our pages is loaded from Buy Me a Coffee's servers (cdnjs.buymeacoffee.com), which receive your IP address and browser details, and may set their own cookies. If you choose to donate, the payment is handled on buymeacoffee.com under its own terms and privacy policy; we do not see your card details</li>
+        <li><strong>Buy Me a Coffee:</strong> the floating "Support" button on our pages is loaded from Buy Me a Coffee's servers (cdnjs.buymeacoffee.com), which receive your IP address and browser details, and may set their own cookies. Before loading it, our server looks at the name of your network, which Cloudflare sends with every request, and skips the button for VPN and hosting networks, because Buy Me a Coffee cannot be opened from them; nothing about this is stored. If you choose to donate, the payment is handled on buymeacoffee.com under its own terms and privacy policy; we do not see your card details</li>
         <li><strong>Google Play:</strong> distributes the App; Google's own terms and privacy policy apply to your use of Google Play</li>
         </ul>
         </div>
@@ -408,7 +408,7 @@
   <script src="/toast.js?v=1"></script>
   <script src="/i18n.js"></script>
   <script src="/theme.js"></script>
-  <script src="/app.js?v=6"></script>
+  <script src="/app.js?v=7"></script>
   <!-- Christmas theme (1–31 December; does nothing the rest of the year) -->
   <script src="/christmas.js?v=2"></script>
 </body>

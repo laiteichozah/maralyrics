@@ -8,6 +8,7 @@ import { shapeBio } from '../lib/richText.js';
 import { withPublicImage, pictureResponse } from '../lib/personImage.js';
 import { shapeChords } from '../lib/guitarNode.js';
 import idolRoutes from './publicIdol.js';
+import { looksLikeVpn } from '../lib/network.js';
 
 const SONG_COLUMNS = `
   s.id, s.title, s.slug, s.category, s.lyrics, s.views, s.created_at, s.updated_at,
@@ -47,6 +48,13 @@ function parseSongPeople(song) {
 }
 
 const app = new Hono();
+
+// Does the visitor's network look like a VPN or a hosting provider? The site hides the Buy Me a Coffee button for those (it cannot be
+// opened from them). Answers for this one request only: nothing is stored and no browser or CDN may keep the answer.
+app.get('/network', (c) => {
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ vpn: looksLikeVpn(c.req.raw.cf) });
+});
 
 app.get('/version', async (c) => {
   const row = await c.env.DB
