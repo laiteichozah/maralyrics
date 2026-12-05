@@ -3327,6 +3327,20 @@ a.supporter-card:hover .supporter-card__logo { border-color: var(--accent); }
 .app-promotion--hymnal .app-promotion__icon { background: transparent; box-shadow: none; }
 .app-promotion--hymnal .app-promotion__icon img { width: 42px; height: 42px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 
+/* ─── Advertisements ──────────────────────────────────────── */
+/* A slot is an empty placeholder until an eligible visitor (see initAds in app.js) gets it a reserved height, a label and a frame. */
+.ad-slot { text-align: center; }
+.ad-slot--on { margin: var(--space-xl) auto; }
+.ad-slot__label {
+  display: block;
+  margin-bottom: var(--space-xs);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ad-slot__frame { display: block; max-width: 100%; margin: 0 auto; border: 0; background: transparent; }
+
 /* ─── First-visit App Promotion ────────────────────────────── */
 .app-promo-dialog {
   position: fixed;
