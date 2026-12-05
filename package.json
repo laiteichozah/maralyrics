@@ -45,7 +45,7 @@
   },
   "dependencies": {
     "@cloudflare/kv-asset-handler": "^0.5.1",
-    "hono": "^4.13.19"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "wrangler": "^4.166.0"
