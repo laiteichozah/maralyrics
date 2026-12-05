@@ -4236,6 +4236,28 @@ function initHymnalPromotion() {
   footerBottom.before(promotion);
 }
 
+// "Buy me a coffee": one plain link at the end of the footer's Support list, to the maintainer's Buy Me a Coffee page. It is only a link:
+// nothing is loaded from that site, no cookie is set and nothing is sent until a visitor chooses to follow it, so it needs no consent.
+const SUPPORT_URL = 'https://buymeacoffee.com/laitei';
+function initSupportLink() {
+  const heading = document.querySelector('.footer [data-i18n="footer.heading_support"]');
+  const list = heading?.parentElement?.querySelector('.footer__links');
+  if (!list || list.querySelector('.footer__support-link')) return;
+
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.className = 'footer__support-link';
+  link.href = SUPPORT_URL;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.setAttribute('data-i18n', 'footer.link_support');
+  link.setAttribute('data-i18n-title', 'footer.link_support_title');
+  link.textContent = I18n.t('footer.link_support');
+  link.title = I18n.t('footer.link_support_title');
+  item.append('\u2615 ', link);
+  list.append(item);
+}
+
 // ─── First-visit questions: who is asked, and when ──────────────────────────────────────────────────
 // A dialog that asks something of a NEW visitor must not sit on top of the page before the visitor has even looked at it, and a
 // crawler must never meet one: search and ad crawlers and automated browsers (Googlebot, AdSense's crawler, Lighthouse) see the page
@@ -5477,6 +5499,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   initAppPromotion();
   initHymnalPromotion();
+  initSupportLink();
   CalendarFeature.init();
   EventDetail.init();
   CalendarPrefs.initSelect();
