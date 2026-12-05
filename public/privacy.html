@@ -229,7 +229,7 @@
         <li><strong>Strictly necessary:</strong> keep you signed in, remember your cookie choice and protect forms and sign-in with Cloudflare Turnstile (a bot check). These do not need your consent.</li>
         <li><strong>Preferences:</strong> your language, theme, favorites, sort order and similar settings. If you choose "Essential only" on our cookie banner, we clear the optional preference items we stored.</li>
         <li><strong>Analytics:</strong> we may use privacy-focused analytics provided by our infrastructure provider (such as Cloudflare Web Analytics) to understand how the Services are used. These tools collect aggregated usage data.</li>
-        <li><strong>Advertising:</strong> if you choose "Accept All" on our cookie banner, we display advertisements from the third-party ad network Adsterra. Until you choose, and if you choose "Essential only", no advertisements are loaded and nothing is sent to the ad network. The ads are loaded from Adsterra's servers, which receive your IP address and browser details, and Adsterra and its advertising partners may set cookies or use similar technologies to choose, limit and measure ads, which may be based on your visits to this Site and other websites. Each ad runs in a frame kept apart from the rest of the Site. You may opt out of a vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener noreferrer">www.aboutads.info/choices</a>. Advertising cookies are set by those vendors, so you can also control them through your browser settings.</li>
+        <li><strong>Advertising:</strong> if you choose "Accept All" on our cookie banner, we display advertisements from the third-party ad network Adsterra. Until you choose, and if you choose "Essential only", no advertisements are loaded and nothing is sent to the ad network. The ads are loaded from Adsterra's servers, which receive your IP address and browser details, and Adsterra and its advertising partners may set cookies or use similar technologies to choose, limit and measure ads, which may be based on your visits to this Site and other websites. Ads are never loaded while you are signed in, and each ad runs in its own frame with limited permissions. You may opt out of a vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener noreferrer">www.aboutads.info/choices</a>. Advertising cookies are set by those vendors, so you can also control them through your browser settings.</li>
         </ul>
         <p>You can control cookies and stored data through your browser settings and by clearing site data. Disabling them may affect features such as staying signed in, favorites and offline downloads.</p>
         </div>
@@ -290,7 +290,7 @@
         <li><strong>YouTube:</strong> some pages (for example Mara Idol) show video previews. The preview image is loaded from YouTube's servers, and the video player (youtube-nocookie.com) loads only after you click play</li>
         <li><strong>Resend:</strong> sends our service emails (address confirmation and password reset), so it receives your email address and the message</li>
         <li><strong>Community calendar:</strong> events are loaded directly from the community calendar service at calendar-api.marareih.org, which receives your IP address and browser details</li>
-        <li><strong>Buy Me a Coffee:</strong> the floating "Support" button on our pages is loaded from Buy Me a Coffee's servers (cdnjs.buymeacoffee.com), which receive your IP address and browser details, and may set their own cookies. If you choose to donate, the payment is handled on buymeacoffee.com under its own terms and privacy policy; we do not see your card details</li>
+        <li><strong>Buy Me a Coffee:</strong> the floating "Support" button on our pages is loaded from Buy Me a Coffee's servers (cdnjs.buymeacoffee.com), which receive your IP address and browser details, and may set their own cookies. Before loading it, our server looks at the name of your network, which Cloudflare sends with every request, and skips the button for VPN and hosting networks, because Buy Me a Coffee cannot be opened from them; nothing about this is stored. If you choose to donate, the payment is handled on buymeacoffee.com under its own terms and privacy policy; we do not see your card details</li>
         <li><strong>Google Play:</strong> distributes the App; Google's own terms and privacy policy apply to your use of Google Play</li>
         </ul>
         </div>
@@ -408,7 +408,7 @@
   <script src="/toast.js?v=1"></script>
   <script src="/i18n.js"></script>
   <script src="/theme.js"></script>
-  <script src="/app.js?v=6"></script>
+  <script src="/app.js?v=8"></script>
   <!-- Christmas theme (1–31 December; does nothing the rest of the year) -->
   <script src="/christmas.js?v=2"></script>
 </body>

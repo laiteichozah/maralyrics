@@ -4239,7 +4239,8 @@ function initHymnalPromotion() {
 // "Buy me a coffee": the floating support button from Buy Me a Coffee (the snippet from its dashboard, attribute for attribute).
 // Unlike an ad it is a plain script: it runs on the page itself and cannot be fenced in a sandboxed frame. So it is kept to the public
 // pages (never the sign-in and account pages, where a password is typed), is never loaded for crawlers or automated browsers, and
-// waits for the visitor's first touch, tap, key or scroll and for the cookie banner to be answered (so it never covers the banner).
+// waits for the visitor's first touch, tap, key or scroll and for the cookie banner to be answered (so it never covers the banner), and
+// is skipped on a VPN or hosting network, from which Buy Me a Coffee cannot be opened (see onVpnNetwork).
 // On a song page it sits higher, clear of the Previous/Next bar.
 const BMC_WIDGET = {
   src: 'https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js',
@@ -4263,9 +4264,27 @@ function loadSupportWidget() {
   document.body.append(script);
 }
 
+/** Does this visitor's network look like a VPN or a hosting provider? Buy Me a Coffee cannot be opened from those, so no button is shown.
+ *  Asked of our own API, which reads the network name Cloudflare sends with the request. Any doubt (no answer, an error) means "no". */
+async function onVpnNetwork() {
+  try {
+    const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4000) : undefined;
+    const res = await fetch(`${CONFIG.API_BASE}/network`, { cache: 'no-store', signal });
+    if (!res.ok) return false;
+    return (await res.json())?.vpn === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function startSupportWidget() {
+  if (await onVpnNetwork()) return;
+  loadSupportWidget();
+}
+
 function initSupportWidget() {
   if (/^\/(account|my-profile)(\.html)?\/?$/.test(window.location.pathname)) return;
-  const start = () => afterFirstInteraction(loadSupportWidget, 2000);
+  const start = () => afterFirstInteraction(startSupportWidget, 2000);
   if (typeof CookieConsent === 'undefined' || CookieConsent.hasResponded()) start();
   else document.addEventListener('ml:consent-chosen', start, { once: true });
 }
@@ -4275,15 +4294,19 @@ function initSupportWidget() {
 //   rect = the 300x250 on every screen;  auto = the 728x90 on a screen 768px wide or more, the 300x250 on a smaller one.
 // An ad is loaded only when ALL of these hold: ADS.enabled, the visitor chose "Accept All" on the cookie banner (nothing is asked of
 // or sent to the ad network before that), the visitor is not a crawler or an automated browser, the browser is online and not in
-// data-saver mode; and then only when the slot is about to scroll into view. Each ad runs in its own sandboxed frame without
-// allow-same-origin, so Adsterra's script cannot read the site's storage (the account token) or its page, and two ads on one page
-// cannot overwrite each other's `atOptions`. Clicks open in a new tab (allow-popups, top navigation only after a click).
+// data-saver mode, and nobody is signed in in this browser; and then only when the slot is about to scroll into view.
+// Each ad runs in its own sandboxed frame, so two ads on one page cannot overwrite each other's `atOptions`, and a click opens in a
+// new tab while the ad can only send the whole page elsewhere after a click (allow-popups, top navigation only by user activation).
+// The frame's page is a file of ours (public/ads/rect.html, public/ads/banner.html) holding Adsterra's two scripts as its dashboard gives
+// them. The frame has allow-same-origin, and that is deliberate: without it the browser sends Adsterra NO Referer at all (tried with
+// every referrer policy), and Adsterra needs the Referer to see which site the ad is on. The price is that the ad script can then read
+// this site's storage, so ads are never loaded where storage holds a secret: a reader's sign-in token (ml_account_token) or an
+// administrator's (ml_admin_jwt). A signed-in person sees no ads. Everything else in storage is a preference (theme, language, sort).
 const ADS = {
   enabled: true, // the one switch: false removes every ad from the site (deploy to apply)
-  host: 'https://bauval.org/22/',
   zones: {
-    rect: { key: 'f153307255a6deb45d276575444f536e', width: 300, height: 250 },
-    banner: { key: 'e25b3cf6070320448a589dca18773f2c', width: 728, height: 90 },
+    rect: { page: '/ads/rect', width: 300, height: 250 },
+    banner: { page: '/ads/banner', width: 728, height: 90 },
   },
 };
 
@@ -4294,33 +4317,28 @@ function adZoneFor(kind) {
   return null;
 }
 
+/** Is anyone signed in in this browser (a reader, an artist or an administrator)? Their token must never be within an ad script's reach. */
+function hasSignInToken() {
+  try { return !!(localStorage.getItem('ml_account_token') || localStorage.getItem('ml_admin_jwt')); } catch (_) { return false; }
+}
+
 /** May this visitor be shown ads at all? */
 function adsAllowed() {
-  if (!ADS.enabled || isAutomatedVisitor()) return false;
+  if (!ADS.enabled || isAutomatedVisitor() || hasSignInToken()) return false;
   if (navigator.onLine === false || navigator.connection?.saveData) return false;
   return typeof CookieConsent !== 'undefined' && CookieConsent.hasConsent();
 }
 
-/** The page that runs inside the ad's frame: Adsterra's own two scripts, exactly as its dashboard gives them. */
-function adFrameDocument(zone) {
-  const options = JSON.stringify({ key: zone.key, format: 'iframe', height: zone.height, width: zone.width, params: {} });
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank">'
-    + '<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>'
-    + `<script>atOptions = ${options};<\/script>`
-    + `<script data-cfasync="false" src="${ADS.host}${zone.key}"><\/script>`
-    + '</body></html>';
-}
-
 function loadAdSlot(slot, zone) {
-  if (!zone || !/^[0-9a-f]{32}$/.test(zone.key) || slot.querySelector('.ad-slot__frame')) return;
+  if (!zone || !/^\/ads\/[a-z]+$/.test(zone.page) || slot.querySelector('.ad-slot__frame')) return;
   const frame = document.createElement('iframe');
   frame.className = 'ad-slot__frame';
   frame.width = String(zone.width);
   frame.height = String(zone.height);
   frame.title = I18n.t('ads.label');
   frame.setAttribute('scrolling', 'no');
-  frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
-  frame.srcdoc = adFrameDocument(zone);
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+  frame.src = zone.page;
   slot.append(frame);
 }
 

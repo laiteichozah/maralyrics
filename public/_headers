@@ -11,6 +11,10 @@
   # The site never asks for these browser features, so no embedded script may either.
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()
 
+# The advertisement frames (public/ads/*): only ever inside our own pages, never a search result.
+/ads/*
+  X-Robots-Tag: noindex, nofollow
+
 # Private / non-search pages: keep them out of search results even if a crawler is told the URL.
 /admin/*
   X-Frame-Options: DENY
