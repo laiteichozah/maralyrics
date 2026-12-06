@@ -38,6 +38,8 @@ const base = load({ navigator: { userAgent: CHROME }, window: { matchMedia: () =
 const adPage = (zone) => read(`public${zone.page}.html`);
 check(base.ADS.zones.rect.page === '/ads/rect' && base.ADS.zones.rect.width === 300 && base.ADS.zones.rect.height === 250, 'the 300x250 zone is the page /ads/rect');
 check(base.ADS.zones.banner.page === '/ads/banner' && base.ADS.zones.banner.width === 728 && base.ADS.zones.banner.height === 90, 'the 728x90 zone is the page /ads/banner');
+check(base.ADS.zones.mobile.page === '/ads/mobile' && base.ADS.zones.mobile.width === 320 && base.ADS.zones.mobile.height === 50, 'the 320x50 zone is the page /ads/mobile');
+check(['rect', 'banner'].every((k) => base.adZoneFor(k === 'rect' ? 'rect' : 'auto') !== base.ADS.zones.mobile) && base.adZoneFor('mobile') === null, 'no ad slot of the site can ask for the 320x50: it is for the Support page only');
 check(base.adZoneFor('rect') === base.ADS.zones.rect, 'rect is always the 300x250');
 check(base.adZoneFor('auto') === base.ADS.zones.banner, 'auto is the 728x90 on a screen 768px wide or more');
 check(base.adZoneFor('nonsense') === null, 'an unknown kind shows nothing');
@@ -70,7 +72,7 @@ check(allowed({ localStorage: { getItem: () => { throw new Error('blocked'); } }
 
 // ─── the frame ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('The ad frame');
-const KEYS = { rect: 'f153307255a6deb45d276575444f536e', banner: 'e25b3cf6070320448a589dca18773f2c' };
+const KEYS = { rect: 'f153307255a6deb45d276575444f536e', banner: 'e25b3cf6070320448a589dca18773f2c', mobile: '4db1d44e3f41eadfa33ec33b1e7f8ea7' };
 for (const [name, zone] of Object.entries(base.ADS.zones)) {
   const doc = adPage(zone);
   const optionsMatch = doc.match(/<script>\s*atOptions = (\{[\s\S]*?\});\s*<\/script>/);
@@ -79,10 +81,11 @@ for (const [name, zone] of Object.entries(base.ADS.zones)) {
   check(doc.includes(`<script data-cfasync="false" src="https://bauval.org/22/${KEYS[name]}"></script>`), `${zone.page}: the invoke script is Adsterra's own tag`);
   check(/<base target="_blank">/.test(doc), `${zone.page}: links inside the ad open in a new tab`);
   check(/<meta name="robots" content="noindex, nofollow">/.test(doc), `${zone.page}: the frame page stays out of search results`);
-  const other = Object.keys(KEYS).find((k) => k !== name);
-  check(!doc.includes(KEYS[other]), `${zone.page}: carries its own zone only`);
+  const others = Object.keys(KEYS).filter((k) => k !== name);
+  check(others.every((k) => !doc.includes(KEYS[k])), `${zone.page}: carries its own zone only`);
 }
 check(/\/ads\/\*\n  X-Robots-Tag: noindex, nofollow/.test(read('public/_headers')), 'public/_headers also marks /ads/* noindex');
+check(/\/ads\/\*\n(?:  .*\n)*?  Cache-Control: [^\n]*no-transform/.test(read('public/_headers')), 'and sends no-transform, so Cloudflare adds no analytics script to the frame pages (each ad would count as a page view)');
 
 function fakeElement(extra = {}) {
   const el = { dataset: {}, children: [], style: {}, attrs: {}, classList: { add(c) { (el.classes ||= []).push(c); } }, ...extra };
@@ -162,7 +165,7 @@ check(pages.filter((f) => !['songview.html', 'articleview.html', 'index.html'].i
 check(/id="songLyrics"><\/div>\s*<!--[^>]*-->\s*<div class="ad-slot"/.test(read('public/songview.html')), 'on the song page the slot sits after the lyrics, never inside them');
 const withAdCode = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => /\.(html|js|css|json|txt)$/.test(f) && /bauval\.org|atOptions\s*=/.test(read(`public/${f}`)));
 check(withAdCode.length === 0, `Adsterra's address and options appear in no page or script of the site (found: ${withAdCode.join(', ') || 'nowhere'})`);
-check(['rect', 'banner'].every((n) => /bauval\.org/.test(read(`public/ads/${n}.html`))) && fs.readdirSync(path.join(ROOT, 'public/ads')).length === 2, 'they live only in the two frame pages public/ads/rect.html and banner.html');
+check(['rect', 'banner', 'mobile'].every((n) => /bauval\.org/.test(read(`public/ads/${n}.html`))) && fs.readdirSync(path.join(ROOT, 'public/ads')).length === 3, 'they live only in the three frame pages public/ads/rect.html, banner.html and mobile.html');
 check(/ml_account_token/.test(read('public/app.js').match(/TOKEN_KEY: '([^']+)'/)?.[0] ?? '') && /'ml_admin_jwt'/.test(read('public/admin/index.js').match(/const TOKEN_KEY = '[^']+'/)?.[0] ?? '') , 'the two sign-in token names the ad check looks for are the ones the site really uses');
 check(!pages.some((f) => /adsbygoogle|googlesyndication|google-adsense-account|pagead/.test(read(`public/${f}`))) && !/google\.com, pub-/.test(read('public/ads.txt')), 'no Google AdSense tag, meta tag or ads.txt line is left');
 const consentJs = read('public/consent.js');
