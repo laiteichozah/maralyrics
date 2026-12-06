@@ -3341,6 +3341,15 @@ a.supporter-card:hover .supporter-card__logo { border-color: var(--accent); }
 }
 .ad-slot__frame { display: block; max-width: 100%; margin: 0 auto; border: 0; background: transparent; }
 
+/* ─── Support page (/support) ─────────────────────────────── */
+.support [hidden] { display: none !important; }
+.support__small { font-size: var(--text-sm); color: var(--text-muted); }
+.support__actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
+.support__note { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
+.support__frames { display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); }
+.support__ad { max-width: 100%; text-align: center; }
+.support__thanks:focus { outline: none; }
+
 /* ─── First-visit App Promotion ────────────────────────────── */
 .app-promo-dialog {
   position: fixed;

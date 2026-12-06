@@ -4368,6 +4368,56 @@ function initAds() {
 // A visitor who accepts cookies on this page gets the ads at once, without a reload (consent.js announces it).
 document.addEventListener('ml:consent-accepted', initAds);
 
+// ─── Support page (/support) ──────────────────────────────────────────────────────────────────────────────────────────
+// A visitor who wants to help pay for the domain presses "Show the ads"; only then are the site's ad frames put on this page. That press
+// is the visitor's own explicit choice, so on this one page it stands in for the cookie banner (nothing is stored: the banner still asks
+// everywhere else). It is NOT a reward scheme: nothing is given in return, nothing is timed, nothing refreshes by itself and nobody is
+// asked to click an ad. Everything else that keeps ads away still holds: ADS.enabled, automated browsers, a signed-in browser (the
+// frame can read this site's storage, so a token must never be there) and no network.
+function initSupportPage() {
+  if (!document.getElementById('supportPage')) return;
+  const get = (id) => document.getElementById(id);
+  const show = get('supportShow');
+  const note = get('supportNote');
+  const intro = get('supportIntro');
+  const ads = get('supportAds');
+  const frames = get('supportFrames');
+  const finish = get('supportFinish');
+  const thanks = get('supportThanks');
+  const say = (key) => { note.textContent = I18n.t(key); note.hidden = false; };
+
+  if (!ADS.enabled) { show.hidden = true; say('support_page.unavailable'); return; }
+  if (isAutomatedVisitor()) { show.hidden = true; return; }
+
+  show.addEventListener('click', () => {
+    if (hasSignInToken()) return say('support_page.signed_in');
+    if (navigator.onLine === false) return say('support_page.offline');
+    note.hidden = true;
+    show.hidden = true;
+    ads.hidden = false;
+    // The 300x250 everywhere, and the 728x90 above it on a wide screen.
+    const zones = window.matchMedia('(min-width: 768px)').matches ? [ADS.zones.banner, ADS.zones.rect] : [ADS.zones.rect];
+    for (const zone of zones) {
+      const slot = document.createElement('div');
+      slot.className = 'support__ad';
+      const label = document.createElement('span');
+      label.className = 'ad-slot__label';
+      label.textContent = I18n.t('ads.label');
+      slot.append(label);
+      frames.append(slot);
+      loadAdSlot(slot, zone);
+    }
+  });
+
+  finish.addEventListener('click', () => {
+    frames.replaceChildren();
+    ads.hidden = true;
+    intro.hidden = true;
+    thanks.hidden = false;
+    thanks.focus();
+  });
+}
+
 // ─── First-visit questions: who is asked, and when ──────────────────────────────────────────────────
 // A dialog that asks something of a NEW visitor must not sit on top of the page before the visitor has even looked at it, and a
 // crawler must never meet one: search and ad crawlers and automated browsers (Googlebot, AdSense's crawler, Lighthouse) see the page
@@ -5611,6 +5661,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initHymnalPromotion();
   initSupportWidget();
   initAds();
+  initSupportPage();
   CalendarFeature.init();
   EventDetail.init();
   CalendarPrefs.initSelect();
