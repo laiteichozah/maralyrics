@@ -4395,8 +4395,9 @@ function initSupportPage() {
     note.hidden = true;
     show.hidden = true;
     ads.hidden = false;
-    // The 300x250 everywhere, and the 728x90 above it on a wide screen.
-    const zones = window.matchMedia('(min-width: 768px)').matches ? [ADS.zones.banner, ADS.zones.rect] : [ADS.zones.rect];
+    // The 300x250 everywhere, and the 728x90 above it only where the page is wide enough to show all of it (see .static-page--support in
+    // style.css: from 860px the card is wider than the banner; a narrower card would cut its right edge off).
+    const zones = window.matchMedia('(min-width: 860px)').matches ? [ADS.zones.banner, ADS.zones.rect] : [ADS.zones.rect];
     for (const zone of zones) {
       const slot = document.createElement('div');
       slot.className = 'support__ad';

@@ -67,7 +67,11 @@ const frames = (els) => els.supportFrames.children.map((slot) => slot.children.f
 
 // ─── the page ───────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('The page');
-check(/<main class="static-page container" id="supportPage">/.test(PAGE), 'support.html is a static page of the site with id="supportPage"');
+check(/<main class="static-page static-page--support container" id="supportPage">/.test(PAGE), 'support.html is a static page of the site with id="supportPage"');
+// The 728x90 banner is wider than the usual 712px card. The page is wider (880px), and the banner is added only from 860px, where the card is about 820px.
+const CSS = read('public/style.css');
+check(/\.static-page\.static-page--support \{ max-width: 880px; \}/.test(CSS), 'the Support page is wider than the other static pages, so the 728px banner fits in its card');
+check(/window\.matchMedia\('\(min-width: 860px\)'\)\.matches \? \[ADS\.zones\.banner, ADS\.zones\.rect\] : \[ADS\.zones\.rect\]/.test(APP), 'the banner is added only from 860px wide, where the whole of it fits (narrower: the 300x250 only)');
 check(/<meta name="robots" content="noindex, follow" \/>/.test(PAGE), 'it stays out of search results (a page with a button and no content of its own)');
 check(/<link rel="canonical" href="https:\/\/maralyrics\.com\/support" \/>/.test(PAGE), 'its canonical address is /support');
 for (const id of ['supportShow', 'supportNote', 'supportIntro', 'supportAds', 'supportFrames', 'supportFinish', 'supportThanks']) check(PAGE.includes(`id="${id}"`), `the page has #${id}, which the script needs`);
