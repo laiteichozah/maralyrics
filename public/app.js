@@ -4307,6 +4307,7 @@ const ADS = {
   zones: {
     rect: { page: '/ads/rect', width: 300, height: 250 },
     banner: { page: '/ads/banner', width: 728, height: 90 },
+    mobile: { page: '/ads/mobile', width: 320, height: 50 }, // only on the Support page, under the 300x250
   },
 };
 
@@ -4395,9 +4396,13 @@ function initSupportPage() {
     note.hidden = true;
     show.hidden = true;
     ads.hidden = false;
-    // The 300x250 everywhere, and the 728x90 above it only where the page is wide enough to show all of it (see .static-page--support in
-    // style.css: from 860px the card is wider than the banner; a narrower card would cut its right edge off).
-    const zones = window.matchMedia('(min-width: 860px)').matches ? [ADS.zones.banner, ADS.zones.rect] : [ADS.zones.rect];
+    // Which frames fit is decided by the room the page really has (frames.clientWidth, read now that the area is shown), so no frame is
+    // ever cut off: the 728x90 above the 300x250 where the whole banner fits; otherwise the 300x250 with the small 320x50 under it where
+    // that fits too (most phones, tablets); on the narrowest screens the 300x250 alone.
+    const room = frames.clientWidth;
+    const zones = room >= ADS.zones.banner.width ? [ADS.zones.banner, ADS.zones.rect]
+      : room >= ADS.zones.mobile.width ? [ADS.zones.rect, ADS.zones.mobile]
+      : [ADS.zones.rect];
     for (const zone of zones) {
       const slot = document.createElement('div');
       slot.className = 'support__ad';

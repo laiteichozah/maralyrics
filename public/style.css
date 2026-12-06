@@ -3349,6 +3349,8 @@ a.supporter-card:hover .supporter-card__logo { border-color: var(--accent); }
 .support__actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
 .support__note { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
 .support__frames { display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); }
+/* On a phone the card is narrow (328px on a 360px phone, 294px inside its padding): the frames may use the padding, so the 300x250 and 320x50 fit whole. */
+@media (max-width: 479px) { .support__frames { margin-inline: -1rem; } }
 .support__ad { max-width: 100%; text-align: center; }
 .support__thanks:focus { outline: none; }
 

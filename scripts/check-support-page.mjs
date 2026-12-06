@@ -45,15 +45,18 @@ function fakeElement(extra = {}) {
 }
 const CHROME = 'Mozilla/5.0 (Linux; Android 13; SM-A176B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 
-function open({ page = true, enabled = true, ua = CHROME, webdriver, online = true, wide = true, token = null } = {}) {
+// `room` is the width the page has for the frames (support__frames.clientWidth once the ads area is shown): 760 on a desktop, 326 on a 360px phone.
+function open({ page = true, enabled = true, ua = CHROME, webdriver, online = true, room = 760, token = null } = {}) {
   const ids = ['supportPage', 'supportShow', 'supportNote', 'supportIntro', 'supportAds', 'supportFrames', 'supportFinish', 'supportThanks'];
   const els = Object.fromEntries(ids.map((id) => [id, fakeElement()]));
   // The page starts as support.html does: the note, the ads and the thanks are hidden.
   for (const id of ['supportNote', 'supportAds', 'supportThanks']) els[id].hidden = true;
+  // A hidden element has no width: the script must read the room only after it has shown the ads area.
+  Object.defineProperty(els.supportFrames, 'clientWidth', { get: () => (els.supportAds.hidden ? 0 : room) });
   const stored = [];
   const globals = {
     document: { getElementById: (id) => (page ? els[id] || null : null), createElement: () => fakeElement() },
-    window: { matchMedia: () => ({ matches: wide }) },
+    window: {},
     navigator: { userAgent: ua, webdriver, onLine: online },
     I18n: { t: (k) => k },
     localStorage: { getItem: (k) => (k === 'ml_account_token' ? token : null), setItem: (...a) => stored.push(a), removeItem: (...a) => stored.push(['remove', ...a]) },
@@ -71,7 +74,7 @@ check(/<main class="static-page static-page--support container" id="supportPage"
 // The 728x90 banner is wider than the usual 712px card. The page is wider (880px), and the banner is added only from 860px, where the card is about 820px.
 const CSS = read('public/style.css');
 check(/\.static-page\.static-page--support \{ max-width: 880px; \}/.test(CSS), 'the Support page is wider than the other static pages, so the 728px banner fits in its card');
-check(/window\.matchMedia\('\(min-width: 860px\)'\)\.matches \? \[ADS\.zones\.banner, ADS\.zones\.rect\] : \[ADS\.zones\.rect\]/.test(APP), 'the banner is added only from 860px wide, where the whole of it fits (narrower: the 300x250 only)');
+check(/@media \(max-width: 479px\) \{ \.support__frames \{ margin-inline: -1rem; \} \}/.test(CSS), 'on a phone the frames may use the card\'s side padding (the card is only 294px wide inside on a 360px phone), so the 300x250 is not cut off');
 check(/<meta name="robots" content="noindex, follow" \/>/.test(PAGE), 'it stays out of search results (a page with a button and no content of its own)');
 check(/<link rel="canonical" href="https:\/\/maralyrics\.com\/support" \/>/.test(PAGE), 'its canonical address is /support');
 for (const id of ['supportShow', 'supportNote', 'supportIntro', 'supportAds', 'supportFrames', 'supportFinish', 'supportThanks']) check(PAGE.includes(`id="${id}"`), `the page has #${id}, which the script needs`);
@@ -130,19 +133,27 @@ p = open({ online: false });
 p.els.supportShow.click();
 check(p.els.supportNote.textContent === 'support_page.offline' && p.els.supportFrames.children.length === 0, 'an offline browser is told so, and gets no ad');
 
-p = open({ wide: true });
+p = open({ room: 760 });
 p.els.supportShow.click();
 let f = frames(p.els);
 check(p.els.supportShow.hidden === true && p.els.supportAds.hidden === false && p.els.supportNote.hidden === true, 'the press hides the button and shows the ads area');
-check(f.length === 2 && f[0] && f[1] && f[0].src === '/ads/banner' && f[0].width === '728' && f[1].src === '/ads/rect' && f[1].width === '300', 'on a wide screen the 728x90 comes first and the 300x250 below it');
+check(f.length === 2 && f[0] && f[1] && f[0].src === '/ads/banner' && f[0].width === '728' && f[1].src === '/ads/rect' && f[1].width === '300', 'where the whole 728px banner fits, the 728x90 comes first and the 300x250 below it');
 check(p.els.supportFrames.children.every((slot) => slot.children[0].className === 'ad-slot__label' && slot.children[0].textContent === 'ads.label'), 'each is labelled "Advertisement"');
 const sandbox = (f[0] && f[0].attrs.sandbox) || '';
 check(/\ballow-scripts\b/.test(sandbox) && /\ballow-same-origin\b/.test(sandbox) && /\ballow-popups\b/.test(sandbox) && /\ballow-top-navigation-by-user-activation\b/.test(sandbox) && !/(^|\s)allow-top-navigation(\s|$)/.test(sandbox) && !/allow-forms|allow-modals|allow-downloads/.test(sandbox), 'they are the site\'s own sandboxed frames (the same loadAdSlot), nothing more');
 check(p.stored.length === 0, 'nothing was stored by the press');
-p = open({ wide: false });
+p = open({ room: 727 });
 p.els.supportShow.click();
 f = frames(p.els);
-check(f.length === 1 && f[0].src === '/ads/rect' && f[0].width === '300' && f[0].height === '250', 'on a phone it is the 300x250 only');
+check(f.length === 2 && f[0].src === '/ads/rect' && f[1].src === '/ads/mobile' && f[1].width === '320' && f[1].height === '50', 'one pixel short of the banner it is the 300x250 with the 320x50 under it (never a cut-off 728x90)');
+p = open({ room: 326 });
+p.els.supportShow.click();
+f = frames(p.els);
+check(f.length === 2 && f[0].src === '/ads/rect' && f[0].height === '250' && f[1].src === '/ads/mobile', 'on a 360px phone (326px of room) it is the 300x250 and the 320x50 below it');
+p = open({ room: 319 });
+p.els.supportShow.click();
+f = frames(p.els);
+check(f.length === 1 && f[0].src === '/ads/rect' && f[0].width === '300' && f[0].height === '250', 'where the 320x50 would not fit it is the 300x250 alone');
 
 p.els.supportFinish.click();
 check(p.els.supportFrames.children.length === 0 && p.els.supportAds.hidden === true && p.els.supportIntro.hidden === true, 'Finish removes the ads and the explanation');
