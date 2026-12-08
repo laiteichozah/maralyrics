@@ -33,6 +33,9 @@ const scripts = [...PAGE.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => 
 check(scripts.length > 0 && scripts.every((s) => s.startsWith('/')), `it loads only the site's own scripts (found: ${scripts.join(', ')})`);
 check(!/<iframe|<form|<input/i.test(PAGE.replace(/<header[\s\S]*?<\/header>/, '').replace(/<footer[\s\S]*?<\/footer>/, '')), 'there is no frame or form on the page: the payment happens on Buy Me a Coffee');
 check(!/adsterra|bauval\.org|ad-slot|data-ad=|adsbygoogle|googlesyndication/i.test(PAGE), 'no advertising code');
+// The service worker serves /style.css cache-first. A returning visitor who opens this page right after a deploy still has the OLD copy
+// (without the .donate-* rules) until the new worker takes over, so the page asks for a versioned address that no old cache holds.
+check(/<link rel="stylesheet" href="\/style\.css\?v=\d+" \/>/.test(PAGE), 'it asks for /style.css with a ?v= version, so an old cached copy cannot leave the page unstyled');
 
 console.log('The words');
 const keys = [...PAGE.matchAll(/data-i18n(?:-[a-z]+)?="(donate\.[\w.]+)"/g)].map((m) => m[1]);
