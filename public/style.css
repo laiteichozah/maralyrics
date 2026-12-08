@@ -3327,33 +3327,6 @@ a.supporter-card:hover .supporter-card__logo { border-color: var(--accent); }
 .app-promotion--hymnal .app-promotion__icon { background: transparent; box-shadow: none; }
 .app-promotion--hymnal .app-promotion__icon img { width: 42px; height: 42px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 
-/* ─── Advertisements ──────────────────────────────────────── */
-/* A slot is an empty placeholder until an eligible visitor (see initAds in app.js) gets it a reserved height, a label and a frame. */
-.ad-slot { text-align: center; }
-.ad-slot--on { margin: var(--space-xl) auto; }
-.ad-slot__label {
-  display: block;
-  margin-bottom: var(--space-xs);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.ad-slot__frame { display: block; max-width: 100%; margin: 0 auto; border: 0; background: transparent; }
-
-/* ─── Support page (/support) ─────────────────────────────── */
-.support [hidden] { display: none !important; }
-/* The 728px banner is wider than the usual 712px card, so this page is wider (from 860px the card is about 820px, with room for it). */
-.static-page.static-page--support { max-width: 880px; }
-.support__small { font-size: var(--text-sm); color: var(--text-muted); }
-.support__actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
-.support__note { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
-.support__frames { display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); }
-/* On a phone the card is narrow (328px on a 360px phone, 294px inside its padding): the frames may use the padding, so the 300x250 and 320x50 fit whole. */
-@media (max-width: 479px) { .support__frames { margin-inline: -1rem; } }
-.support__ad { max-width: 100%; text-align: center; }
-.support__thanks:focus { outline: none; }
-
 /* ─── First-visit App Promotion ────────────────────────────── */
 .app-promo-dialog {
   position: fixed;

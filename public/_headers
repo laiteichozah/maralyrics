@@ -6,16 +6,10 @@
   Strict-Transport-Security: max-age=31536000
   # Nobody else may put the site in a frame (clickjacking; /admin adds the older X-Frame-Options: DENY below); no plug-ins;
   # <base> and forms stay on the site.
-  # (A full script-src policy is not set: the pages rely on inline scripts and on the Adsterra ads, Turnstile and Google sign-in.)
+  # (A full script-src policy is not set: the pages rely on inline scripts, Turnstile and Google sign-in.)
   Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
   # The site never asks for these browser features, so no embedded script may either.
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()
-
-# The advertisement frames (public/ads/*): only ever inside our own pages, never a search result.
-/ads/*
-  X-Robots-Tag: noindex, nofollow
-  # no-transform: Cloudflare must not add its Web Analytics script to the frame page, or every ad shown would count as a page view.
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 # Private / non-search pages: keep them out of search results even if a crawler is told the URL.
 /admin/*

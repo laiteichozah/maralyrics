@@ -196,7 +196,16 @@ for (const [name, text] of [['Privacy Policy', plain(privacy)], ['Terms', plain(
   check(en[name === 'Terms' ? 'terms' : 'privacy'].date === (html.match(/data-i18n="[a-z]+\.date">([^<]+)</) || [])[1], `${name}: the date in the page matches en.json`);
 }
 check(/Last updated: \w+ \d+, 20\d\d/.test(en.privacy.date) && en.privacy.date === en.terms.date, 'both documents carry the same "Last updated" date');
-for (const word of ['Google', 'Cloudflare Turnstile', 'Resend', 'Adsterra', 'Buy Me a Coffee', 'YouTube', 'calendar-api.marareih.org', 'Green mark', 'favorites', 'Android', 'delete your account']) check(plain(privacy).includes(word), `the Privacy Policy covers: ${word}`);
+for (const word of ['Google', 'Cloudflare Turnstile', 'Resend', 'Buy Me a Coffee', 'YouTube', 'calendar-api.marareih.org', 'Green mark', 'favorites', 'Android', 'delete your account']) check(plain(privacy).includes(word), `the Privacy Policy covers: ${word}`);
+// The site shows no advertising, so neither document may say it does (the ads were removed on 2026-12-08).
+const adWords = /Adsterra|AdSense|ad network|display advertisements|personalized advertising|advertisements served/i;
+check(!adWords.test(plain(privacy)) && !adWords.test(Object.values(en.privacy).join(' ')), 'the Privacy Policy does not claim advertising (page and en.json)');
+check(!adWords.test(plain(fs.readFileSync(path.join(ROOT, 'public/terms.html'), 'utf8'))) && !adWords.test(Object.values(en.terms).join(' ')), 'the Terms of Use do not claim advertising (page and en.json)');
+// Nothing on the site may load or reserve room for an ad again (Adsterra's script host is bauval.org). The release notes (releases.json) tell the history.
+const publicFiles = fs.readdirSync(path.join(ROOT, 'public'), { recursive: true }).filter((f) => /\.(html|js|css|json|txt)$/.test(f) && f !== 'releases.json' && !f.startsWith('admin'));
+check(!fs.existsSync(path.join(ROOT, 'public/ads')) && !fs.existsSync(path.join(ROOT, 'public/support.html')), 'the ad frame pages and the ads-only Support page are gone');
+const withAds = publicFiles.filter((f) => /adsterra|bauval\.org|ad-slot|data-ad=|initAds/i.test(fs.readFileSync(path.join(ROOT, 'public', f), 'utf8')));
+check(withAds.length === 0, `no public file loads or reserves room for an ad (found: ${withAds.join(', ')})`);
 check(plain(privacy).includes(`within ${RETENTION_HOURS} hours`), `the retention period for sign-in records (${RETENTION_HOURS} hours) matches the code`);
 for (const word of ['Accounts', 'Green Mark', 'Android App', 'Artist & Composer Profiles', 'Limitation of Liability']) check(Object.values(en.terms).some((v) => String(v).replace(/&amp;/g, '&').includes(word)), `the Terms cover: ${word}`);
 check(fs.readFileSync(path.join(ROOT, 'public/account.html'), 'utf8').includes('href="/terms"') && en.account.legal_notice.includes('/privacy'), 'sign-in / sign-up shows the agreement notice with links to both documents');
