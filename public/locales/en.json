@@ -130,6 +130,8 @@
     "enabled_toast": "Notifications enabled.",
     "blocked_prompt": "Notifications are blocked for this site. To turn them on, allow notifications in your browser's site settings, then come back.",
     "blocked_toast": "Your browser blocked the request. New items still appear here in the bell; to also get them in your browser, allow notifications in its site settings.",
+    "silent_prompt": "Your browser did not show its question (it does this after earlier requests were dismissed or blocked). Open this site's settings — tap the lock or ⓘ icon next to the address, then Permissions → Notifications → Allow, or Reset permissions — and press Enable again.",
+    "silent_toast": "Your browser did not show its question. Open this site's settings (lock icon next to the address) and set Notifications to Allow — the steps are in the bell.",
     "ask_title": "Allow notifications?",
     "ask_text": "Mara Lyrics would like to tell you about new songs, new articles and today's events.",
     "ask_yes": "Allow",

@@ -5440,6 +5440,23 @@ const NotificationsFeature = (() => {
     checkTodaysEvents();
   }
 
+  // Chrome stops showing its question for a site once earlier ones were dismissed or ignored a few times (for about a week): the
+  // request is then answered "denied" at once, with no prompt on screen, while Notification.permission still says "default". That is
+  // not something the page can undo — only the browser's site settings can — so remember it and say so, instead of a vague "blocked".
+  const SILENT_KEY = 'ml_notif_silent';
+  const SILENT_MS = 7 * 24 * 60 * 60 * 1000;
+  function silentBlockActive() {
+    try {
+      const at = Number(localStorage.getItem(SILENT_KEY));
+      return !!at && Date.now() - at < SILENT_MS;
+    } catch (e) { return false; }
+  }
+  function setSilentBlock(on) {
+    try { if (on) localStorage.setItem(SILENT_KEY, String(Date.now())); else localStorage.removeItem(SILENT_KEY); } catch (e) { /* ignore */ }
+  }
+  const SILENT_STRIP = "Your browser did not show its question (it does this after earlier requests were dismissed or blocked). Open this site's settings — tap the lock or ⓘ icon next to the address, then Permissions → Notifications → Allow, or Reset permissions — and press Enable again.";
+  const SILENT_TOAST = "Your browser did not show its question. Open this site's settings (lock icon next to the address) and set Notifications to Allow — the steps are in the bell.";
+
   // The panel's permission strip follows the browser's real permission: "Enable notifications" while it is still
   // undecided, a "blocked" hint once refused (the browser will not ask again — only its site settings can change that).
   function updatePermissionBanner() {
@@ -5449,12 +5466,15 @@ const NotificationsFeature = (() => {
     banner.hidden = !(perm === 'default' || perm === 'denied');
     const btn = document.getElementById('notifEnableBtn');
     if (btn) btn.hidden = perm !== 'default';
+    if (perm !== 'default' && silentBlockActive()) setSilentBlock(false); // the permission was settled some other way
     const text = banner.querySelector('p');
     if (text) {
-      const key = perm === 'denied' ? 'notifications.blocked_prompt' : 'notifications.permission_prompt';
+      const silent = perm === 'default' && silentBlockActive();
+      const key = perm === 'denied' ? 'notifications.blocked_prompt' : silent ? 'notifications.silent_prompt' : 'notifications.permission_prompt';
       text.setAttribute('data-i18n', key);
       text.textContent = say(key, perm === 'denied'
         ? "Notifications are blocked for this site. To turn them on, allow notifications in your browser's site settings, then come back."
+        : silent ? SILENT_STRIP
         : "Get notified about new songs, articles, and today's events, right in your browser.");
     }
   }
@@ -5582,11 +5602,18 @@ const NotificationsFeature = (() => {
         e.stopPropagation();
         if (typeof Notification === 'undefined') return;
         const allowed = await askBeforeBrowser();
+        const asked = Date.now();
         const permission = allowed ? await askPermission() : Notification.permission;
+        // Answered in a blink, not granted, and the permission still undecided: the browser never showed its question.
+        const silent = allowed && permission !== 'granted' && Date.now() - asked < 500 && Notification.permission === 'default';
+        setSilentBlock(silent);
+        if (permission === 'granted') setSilentBlock(false);
         updatePermissionBanner();
         if (typeof Toast === 'undefined') return;
         if (permission === 'granted') {
           Toast.show(I18n.t('notifications.enabled_toast'), { type: 'success', duration: 2200 });
+        } else if (silent) {
+          Toast.show(say('notifications.silent_toast', SILENT_TOAST), { type: 'warning', duration: 7000 });
         } else if (permission === 'denied') {
           Toast.show(say('notifications.blocked_toast', "Your browser blocked the request. New items still appear here in the bell; to also get them in your browser, allow notifications in its site settings."), { type: 'warning', duration: 4500 });
         } else {
