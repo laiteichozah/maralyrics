@@ -5453,8 +5453,64 @@ const NotificationsFeature = (() => {
     if (text) {
       const key = perm === 'denied' ? 'notifications.blocked_prompt' : 'notifications.permission_prompt';
       text.setAttribute('data-i18n', key);
-      text.textContent = I18n.t(key);
+      text.textContent = say(key, perm === 'denied'
+        ? "Notifications are blocked for this site. To turn them on, allow notifications in your browser's site settings, then come back."
+        : "Get notified about new songs, articles, and today's events, right in your browser.");
     }
+  }
+
+  // The dialog carries its own styles and its own wording. A returning visitor's service worker serves style.css and the language
+  // files cache-first, so a new dialog that relied on them would show up unstyled at the foot of the page (and with raw keys) until
+  // the new worker took over — script files, unlike those, arrive at once (their ?v= changes).
+  const ASK_CSS = `.notif-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 10003;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.notif-ask.visible { opacity: 1; pointer-events: auto; }
+.notif-ask__backdrop { position: absolute; inset: 0; background: rgba(5, 8, 18, 0.62); backdrop-filter: blur(3px); }
+.notif-ask__panel {
+  position: relative;
+  width: min(380px, 100%);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #17132e 0%, #101827 100%);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(139, 92, 246, 0.14) inset;
+  text-align: center;
+  transform: translateY(14px) scale(0.98);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.notif-ask.visible .notif-ask__panel { transform: none; }
+.notif-ask__icon { font-size: 34px; line-height: 1; margin-bottom: 8px; }
+.notif-ask__title { margin: 0 0 4px; color: #fff; font-size: 18px; font-weight: 800; }
+.notif-ask__text { margin: 0 0 16px; color: rgba(255, 255, 255, 0.72); font-size: 14px; line-height: 1.55; }
+.notif-ask__actions { display: flex; gap: 8px; }
+.notif-ask__btn {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.notif-ask__btn--no { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.8); }
+.notif-ask__btn--no:hover { background: rgba(255, 255, 255, 0.14); }
+.notif-ask__btn--yes { background: #8b5cf6; color: #fff; }
+.notif-ask__btn--yes:hover { background: #7c3aed; }
+@media (prefers-reduced-motion: reduce) { .notif-ask, .notif-ask__panel { transition: none; } }`;
+
+  // I18n.t gives back the key itself when a visitor's cached language file doesn't have it yet — use the English wording then.
+  function say(key, fallback) {
+    const text = I18n.t(key);
+    return text === key ? fallback : text;
   }
 
   // The site's own "Allow notifications?" question, shown when the Enable button is pressed. The browser's real prompt only opens
@@ -5463,6 +5519,12 @@ const NotificationsFeature = (() => {
   function askBeforeBrowser() {
     return new Promise((resolve) => {
       const opener = document.activeElement;
+      if (!document.getElementById('notifAskStyle')) {
+        const style = document.createElement('style');
+        style.id = 'notifAskStyle';
+        style.textContent = ASK_CSS;
+        document.head.appendChild(style);
+      }
       const dlg = document.createElement('div');
       dlg.className = 'notif-ask';
       dlg.setAttribute('role', 'dialog');
@@ -5472,7 +5534,7 @@ const NotificationsFeature = (() => {
         <div class="notif-ask__backdrop" data-notif-ask="no"></div>
         <section class="notif-ask__panel">
           <div class="notif-ask__icon" aria-hidden="true">🔔</div>
-          <h2 id="notifAskTitle" class="notif-ask__title" data-i18n="notifications.ask_title">Allow notifications?</h2>
+          <h2 id="notifAskTitle" class="notif-ask__title" data-i18n="notifications.ask_title">${say('notifications.ask_title', 'Allow notifications?')}</h2>
           <p class="notif-ask__text" data-i18n="notifications.ask_text">Mara Lyrics would like to tell you about new songs, new articles and today's events.</p>
           <div class="notif-ask__actions">
             <button type="button" class="notif-ask__btn notif-ask__btn--no" data-notif-ask="no" data-i18n="notifications.ask_no">Don't allow</button>
@@ -5552,9 +5614,9 @@ const NotificationsFeature = (() => {
         if (permission === 'granted') {
           Toast.show(I18n.t('notifications.enabled_toast'), { type: 'success', duration: 2200 });
         } else if (permission === 'denied') {
-          Toast.show(I18n.t('notifications.blocked_toast'), { type: 'warning', duration: 4500 });
+          Toast.show(say('notifications.blocked_toast', "Your browser blocked the request. New items still appear here in the bell; to also get them in your browser, allow notifications in its site settings."), { type: 'warning', duration: 4500 });
         } else {
-          Toast.show(I18n.t('notifications.dismissed_toast'), { type: 'info', duration: 3000 });
+          Toast.show(say('notifications.dismissed_toast', 'Notifications were not enabled — you can try again any time.'), { type: 'info', duration: 3000 });
         }
       });
     }
