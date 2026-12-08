@@ -5440,6 +5440,23 @@ const NotificationsFeature = (() => {
     checkTodaysEvents();
   }
 
+  // Chrome stops showing its question for a site once earlier ones were dismissed or ignored a few times (for about a week): the
+  // request is then answered "denied" at once, with no prompt on screen, while Notification.permission still says "default". That is
+  // not something the page can undo — only the browser's site settings can — so remember it and say so, instead of a vague "blocked".
+  const SILENT_KEY = 'ml_notif_silent';
+  const SILENT_MS = 7 * 24 * 60 * 60 * 1000;
+  function silentBlockActive() {
+    try {
+      const at = Number(localStorage.getItem(SILENT_KEY));
+      return !!at && Date.now() - at < SILENT_MS;
+    } catch (e) { return false; }
+  }
+  function setSilentBlock(on) {
+    try { if (on) localStorage.setItem(SILENT_KEY, String(Date.now())); else localStorage.removeItem(SILENT_KEY); } catch (e) { /* ignore */ }
+  }
+  const SILENT_STRIP = "Your browser did not show its question (it does this after earlier requests were dismissed or blocked). Open this site's settings — tap the lock or ⓘ icon next to the address, then Permissions → Notifications → Allow, or Reset permissions — and press Enable again.";
+  const SILENT_TOAST = "Your browser did not show its question. Open this site's settings (lock icon next to the address) and set Notifications to Allow — the steps are in the bell.";
+
   // The panel's permission strip follows the browser's real permission: "Enable notifications" while it is still
   // undecided, a "blocked" hint once refused (the browser will not ask again — only its site settings can change that).
   function updatePermissionBanner() {
@@ -5449,12 +5466,15 @@ const NotificationsFeature = (() => {
     banner.hidden = !(perm === 'default' || perm === 'denied');
     const btn = document.getElementById('notifEnableBtn');
     if (btn) btn.hidden = perm !== 'default';
+    if (perm !== 'default' && silentBlockActive()) setSilentBlock(false); // the permission was settled some other way
     const text = banner.querySelector('p');
     if (text) {
-      const key = perm === 'denied' ? 'notifications.blocked_prompt' : 'notifications.permission_prompt';
+      const silent = perm === 'default' && silentBlockActive();
+      const key = perm === 'denied' ? 'notifications.blocked_prompt' : silent ? 'notifications.silent_prompt' : 'notifications.permission_prompt';
       text.setAttribute('data-i18n', key);
       text.textContent = say(key, perm === 'denied'
         ? "Notifications are blocked for this site. To turn them on, allow notifications in your browser's site settings, then come back."
+        : silent ? SILENT_STRIP
         : "Get notified about new songs, articles, and today's events, right in your browser.");
     }
   }
@@ -5462,49 +5482,23 @@ const NotificationsFeature = (() => {
   // The dialog carries its own styles and its own wording. A returning visitor's service worker serves style.css and the language
   // files cache-first, so a new dialog that relied on them would show up unstyled at the foot of the page (and with raw keys) until
   // the new worker took over — script files, unlike those, arrive at once (their ?v= changes).
-  const ASK_CSS = `.notif-ask {
-  position: fixed;
-  inset: 0;
-  z-index: 10003;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease;
-}
+  const ASK_CSS = `.notif-ask { position: fixed; inset: 0; z-index: 10003; display: grid; place-items: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
 .notif-ask.visible { opacity: 1; pointer-events: auto; }
 .notif-ask__backdrop { position: absolute; inset: 0; background: rgba(5, 8, 18, 0.62); backdrop-filter: blur(3px); }
-.notif-ask__panel {
-  position: relative;
-  width: min(380px, 100%);
-  padding: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
-  background: linear-gradient(135deg, #17132e 0%, #101827 100%);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(139, 92, 246, 0.14) inset;
-  text-align: center;
-  transform: translateY(14px) scale(0.98);
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
+.notif-ask__panel { position: relative; overflow: hidden; width: min(380px, 100%); padding: 24px; border: 1px solid var(--border-glass, rgba(255, 255, 255, 0.14)); border-radius: 20px; background: linear-gradient(135deg, var(--bg-secondary, #111827) 0%, var(--bg-primary, #0a0e1a) 100%); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), 0 0 40px var(--accent-glow, rgba(139, 92, 246, 0.25)); text-align: center; transform: translateY(14px) scale(0.98); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
 .notif-ask.visible .notif-ask__panel { transform: none; }
 .notif-ask__icon { font-size: 34px; line-height: 1; margin-bottom: 8px; }
-.notif-ask__title { margin: 0 0 4px; color: #fff; font-size: 18px; font-weight: 800; }
-.notif-ask__text { margin: 0 0 16px; color: rgba(255, 255, 255, 0.72); font-size: 14px; line-height: 1.55; }
+.notif-ask__title { margin: 0 0 4px; color: var(--text-primary, #f1f5f9); font-size: 18px; font-weight: 800; }
+.notif-ask__text { margin: 0 0 16px; color: var(--text-secondary, #94a3b8); font-size: 14px; line-height: 1.55; }
 .notif-ask__actions { display: flex; gap: 8px; }
-.notif-ask__btn {
-  flex: 1;
-  min-height: 42px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.notif-ask__btn--no { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.8); }
-.notif-ask__btn--no:hover { background: rgba(255, 255, 255, 0.14); }
-.notif-ask__btn--yes { background: #8b5cf6; color: #fff; }
-.notif-ask__btn--yes:hover { background: #7c3aed; }
+.notif-ask__btn { flex: 1; min-height: 42px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.notif-ask__btn--no { background: var(--bg-glass, rgba(255, 255, 255, 0.08)); color: var(--text-secondary, #94a3b8); box-shadow: 0 0 0 1px var(--border-glass, rgba(255, 255, 255, 0.1)) inset; }
+.notif-ask__btn--no:hover { color: var(--text-primary, #f1f5f9); }
+.notif-ask__btn--yes { background: var(--accent, #8b5cf6); color: #fff; }
+.notif-ask__btn--yes:hover { background: var(--accent-dark, #7c3aed); }
+[data-season="christmas"] .notif-ask__panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: repeating-linear-gradient(90deg, #c62828 0 18px, #f4c55a 18px 26px, #15803d 26px 44px, #f4c55a 44px 52px); }
+[data-season="christmas"] .notif-ask__icon { filter: drop-shadow(0 0 10px var(--accent-glow)); }
+[data-season="christmas"] .notif-ask__title { color: var(--accent-light); }
 @media (prefers-reduced-motion: reduce) { .notif-ask, .notif-ask__panel { transition: none; } }`;
 
   // I18n.t gives back the key itself when a visitor's cached language file doesn't have it yet — use the English wording then.
@@ -5533,7 +5527,7 @@ const NotificationsFeature = (() => {
       dlg.innerHTML = `
         <div class="notif-ask__backdrop" data-notif-ask="no"></div>
         <section class="notif-ask__panel">
-          <div class="notif-ask__icon" aria-hidden="true">🔔</div>
+          <div class="notif-ask__icon" aria-hidden="true">${document.documentElement.getAttribute('data-season') === 'christmas' ? '🎄' : '🔔'}</div>
           <h2 id="notifAskTitle" class="notif-ask__title" data-i18n="notifications.ask_title">${say('notifications.ask_title', 'Allow notifications?')}</h2>
           <p class="notif-ask__text" data-i18n="notifications.ask_text">Mara Lyrics would like to tell you about new songs, new articles and today's events.</p>
           <div class="notif-ask__actions">
@@ -5608,11 +5602,18 @@ const NotificationsFeature = (() => {
         e.stopPropagation();
         if (typeof Notification === 'undefined') return;
         const allowed = await askBeforeBrowser();
+        const asked = Date.now();
         const permission = allowed ? await askPermission() : Notification.permission;
+        // Answered in a blink, not granted, and the permission still undecided: the browser never showed its question.
+        const silent = allowed && permission !== 'granted' && Date.now() - asked < 500 && Notification.permission === 'default';
+        setSilentBlock(silent);
+        if (permission === 'granted') setSilentBlock(false);
         updatePermissionBanner();
         if (typeof Toast === 'undefined') return;
         if (permission === 'granted') {
           Toast.show(I18n.t('notifications.enabled_toast'), { type: 'success', duration: 2200 });
+        } else if (silent) {
+          Toast.show(say('notifications.silent_toast', SILENT_TOAST), { type: 'warning', duration: 7000 });
         } else if (permission === 'denied') {
           Toast.show(say('notifications.blocked_toast', "Your browser blocked the request. New items still appear here in the bell; to also get them in your browser, allow notifications in its site settings."), { type: 'warning', duration: 4500 });
         } else {
