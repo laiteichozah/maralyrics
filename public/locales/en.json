@@ -74,6 +74,7 @@
     "heading_support": "Support",
     "link_copyright": "Copyright",
     "link_report": "Report Error",
+    "link_donate": "Donate",
     "made_with": "Proudly Made in Maraland <span class=\"footer__heart\">♥</span> for the Mara community",
     "copyright": "© 2026 MaraLyrics. All rights reserved.",
     "link_artists": "For Artists"
@@ -336,6 +337,25 @@
     "a7": "<p>We collect minimal data necessary to operate the platform. This includes basic analytics (page views) and information you voluntarily submit through our forms (name, email). We never sell your data. For full details, please read our <a href=\"/privacy\">Privacy Policy</a>.</p>",
     "q8": "How can I support MaraLyrics?",
     "a8": "<p>You can support us by:</p><ul><li>Sharing MaraLyrics with friends and family</li><li>Submitting song lyrics or corrections</li><li>Providing feedback through our <a href=\"/contact\">Contact</a> page</li><li>Spreading the word about Mara music and culture</li></ul>"
+  },
+  "donate": {
+    "title": "Help keep Mara music alive",
+    "breadcrumb": "Donate",
+    "eyebrow": "Support MaraLyrics",
+    "lead": "MaraLyrics is free for everyone, with no ads and no paywall. Keeping the domain name and the website online costs money every year. If MaraLyrics has helped you, a donation of any size helps it stay.",
+    "button": "Donate",
+    "note": "Opens Buy Me a Coffee in a new tab, which handles the payment. MaraLyrics never sees your card or payment details.",
+    "why_title": "Why your support matters",
+    "card1_title": "It keeps the site online",
+    "card1_text": "The domain name, the hosting and the database behind every song are paid for every year.",
+    "card2_title": "It keeps it free",
+    "card2_text": "Everyone reads the same lyrics, whether they donate or not. A donation is a gift, not a purchase.",
+    "card3_title": "It keeps Mara music alive",
+    "card3_text": "MaraLyrics preserves Mara songs for the next generation. Your support helps it be there for them.",
+    "other_title": "Can’t donate? You can still help",
+    "other_text": "Share MaraLyrics with friends and family, send us a song or a correction, or tell us about a mistake you found.",
+    "other_contact": "Send a song or message",
+    "thanks": "Thank you for being part of the Mara music community."
   },
   "privacy": {
     "title": "Privacy Policy",

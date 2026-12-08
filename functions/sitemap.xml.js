@@ -9,7 +9,7 @@ import { SITE_ORIGIN, escapeHtml, toIso } from './_shared/seo.js';
 // Google to ignore the field. <changefreq>/<priority> are omitted: Google ignores both.
 
 const STATIC_PAGES = [
-  '/about', '/project', '/faq', '/privacy', '/terms', '/copyright', '/contact',
+  '/about', '/project', '/faq', '/donate', '/privacy', '/terms', '/copyright', '/contact',
   '/articles', '/artists-composers',
 ];
 
