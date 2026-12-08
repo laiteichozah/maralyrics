@@ -1,2 +1,1 @@
-# ads.txt: one line per ad network that sells ads on this site.
-# Paste the line(s) Adsterra shows for this site in its dashboard (its ads.txt section) below.
+# ads.txt: this site does not sell advertising and authorizes no advertising seller.
