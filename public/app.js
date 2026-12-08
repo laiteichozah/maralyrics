@@ -5457,6 +5457,50 @@ const NotificationsFeature = (() => {
     }
   }
 
+  // The site's own "Allow notifications?" question, shown when the Enable button is pressed. The browser's real prompt only opens
+  // after "Allow" (a page may ask the browser only from a tap, and a browser that has suppressed or blocked the prompt never
+  // shows one at all — this dialog is what the visitor sees either way). Resolves true for Allow, false for anything else.
+  function askBeforeBrowser() {
+    return new Promise((resolve) => {
+      const opener = document.activeElement;
+      const dlg = document.createElement('div');
+      dlg.className = 'notif-ask';
+      dlg.setAttribute('role', 'dialog');
+      dlg.setAttribute('aria-modal', 'true');
+      dlg.setAttribute('aria-labelledby', 'notifAskTitle');
+      dlg.innerHTML = `
+        <div class="notif-ask__backdrop" data-notif-ask="no"></div>
+        <section class="notif-ask__panel">
+          <div class="notif-ask__icon" aria-hidden="true">🔔</div>
+          <h2 id="notifAskTitle" class="notif-ask__title" data-i18n="notifications.ask_title">Allow notifications?</h2>
+          <p class="notif-ask__text" data-i18n="notifications.ask_text">Mara Lyrics would like to tell you about new songs, new articles and today's events.</p>
+          <div class="notif-ask__actions">
+            <button type="button" class="notif-ask__btn notif-ask__btn--no" data-notif-ask="no" data-i18n="notifications.ask_no">Don't allow</button>
+            <button type="button" class="notif-ask__btn notif-ask__btn--yes" data-notif-ask="yes" data-i18n="notifications.ask_yes">Allow</button>
+          </div>
+        </section>`;
+      document.body.appendChild(dlg);
+      I18n.applyToDOM();
+      const finish = (answer) => {
+        document.removeEventListener('keydown', onKey, true);
+        dlg.classList.remove('visible');
+        setTimeout(() => dlg.remove(), 200);
+        if (opener && opener.focus) { try { opener.focus(); } catch (e) { /* gone */ } }
+        resolve(answer);
+      };
+      const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+      document.addEventListener('keydown', onKey, true);
+      dlg.addEventListener('click', (e) => {
+        const choice = e.target.closest('[data-notif-ask]');
+        if (choice) { e.stopPropagation(); finish(choice.dataset.notifAsk === 'yes'); }
+      });
+      requestAnimationFrame(() => {
+        dlg.classList.add('visible');
+        dlg.querySelector('[data-notif-ask="yes"]').focus();
+      });
+    });
+  }
+
   // Asks the browser for permission. Older Safari / some mobile browsers take a callback and return nothing, newer ones
   // return a promise — handle both, and never let a throw leave the button looking dead.
   function askPermission() {
@@ -5501,7 +5545,8 @@ const NotificationsFeature = (() => {
       enableBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (typeof Notification === 'undefined') return;
-        const permission = await askPermission();
+        const allowed = await askBeforeBrowser();
+        const permission = allowed ? await askPermission() : Notification.permission;
         updatePermissionBanner();
         if (typeof Toast === 'undefined') return;
         if (permission === 'granted') {
