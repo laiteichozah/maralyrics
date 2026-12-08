@@ -8,7 +8,7 @@
 // cache-first below, so a returning visitor's browser keeps the exact bytes it first
 // cached forever otherwise, immune even to a hard refresh, until this version changes. (A script that CHANGES also needs a new ?v= in
 // the pages that load it — `npm run bump-script -- file.js`; `npm test` checks it — because browsers keep scripts for hours.)
-const CACHE_VERSION = 'ml-v61';
+const CACHE_VERSION = 'ml-v62';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const API_CACHE = `${CACHE_VERSION}-api`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
@@ -251,6 +251,16 @@ function isStaticAsset(path) {
 }
 
 // ─── Background Sync: Prefetch popular content ────────────────
+// Tapping a notification shown through the service worker (see NotificationsFeature) opens its page.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) { c.navigate?.(url); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'PRECACHE_PAGES') {
     // Cache page shells in background

@@ -5303,7 +5303,12 @@ const NotificationsFeature = (() => {
         n.close();
       };
     } catch (e) {
-      // Notification constructor can throw in some contexts (e.g. certain mobile browsers) — the in-app panel still has it.
+      // The constructor throws on some mobile browsers (Android Chrome) — those only allow it through the service worker.
+      try {
+        navigator.serviceWorker?.ready.then((reg) => reg.showNotification(item.title, {
+          body: item.body || '', icon: '/icon.svg', tag: item.id, data: { url: item.url || '/' },
+        }));
+      } catch (e2) { /* the in-app panel still has it */ }
     }
   }
 
@@ -5435,10 +5440,37 @@ const NotificationsFeature = (() => {
     checkTodaysEvents();
   }
 
+  // The panel's permission strip follows the browser's real permission: "Enable notifications" while it is still
+  // undecided, a "blocked" hint once refused (the browser will not ask again — only its site settings can change that).
   function updatePermissionBanner() {
     const banner = document.getElementById('notifPermissionBanner');
     if (!banner) return;
-    banner.hidden = !(typeof Notification !== 'undefined' && Notification.permission === 'default');
+    const perm = typeof Notification !== 'undefined' ? Notification.permission : null;
+    banner.hidden = !(perm === 'default' || perm === 'denied');
+    const btn = document.getElementById('notifEnableBtn');
+    if (btn) btn.hidden = perm !== 'default';
+    const text = banner.querySelector('p');
+    if (text) {
+      const key = perm === 'denied' ? 'notifications.blocked_prompt' : 'notifications.permission_prompt';
+      text.setAttribute('data-i18n', key);
+      text.textContent = I18n.t(key);
+    }
+  }
+
+  // Asks the browser for permission. Older Safari / some mobile browsers take a callback and return nothing, newer ones
+  // return a promise — handle both, and never let a throw leave the button looking dead.
+  function askPermission() {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (value) => { if (!done) { done = true; resolve(value || Notification.permission); } };
+      try {
+        const result = Notification.requestPermission(finish);
+        if (result && typeof result.then === 'function') result.then(finish, () => finish());
+        else if (result) finish(result);
+      } catch (e) {
+        finish();
+      }
+    });
   }
 
   function markRead(id) {
@@ -5469,13 +5501,29 @@ const NotificationsFeature = (() => {
       enableBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (typeof Notification === 'undefined') return;
-        const permission = await Notification.requestPermission();
+        const permission = await askPermission();
         updatePermissionBanner();
-        if (permission === 'granted' && typeof Toast !== 'undefined') {
+        if (typeof Toast === 'undefined') return;
+        if (permission === 'granted') {
           Toast.show(I18n.t('notifications.enabled_toast'), { type: 'success', duration: 2200 });
+        } else if (permission === 'denied') {
+          Toast.show(I18n.t('notifications.blocked_toast'), { type: 'warning', duration: 4500 });
+        } else {
+          Toast.show(I18n.t('notifications.dismissed_toast'), { type: 'info', duration: 3000 });
         }
       });
     }
+
+    // Keep the strip honest when the permission is changed outside this button (the browser's site settings, another tab),
+    // and each time the panel is opened.
+    window.addEventListener('focus', updatePermissionBanner);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updatePermissionBanner(); });
+    document.querySelector('.notif-toggle__btn')?.addEventListener('click', updatePermissionBanner);
+    try {
+      navigator.permissions?.query({ name: 'notifications' }).then((status) => {
+        status.onchange = updatePermissionBanner;
+      }).catch(() => {});
+    } catch (e) { /* Permissions API not available */ }
 
     const clearBtn = document.getElementById('notifClearBtn');
     if (clearBtn) {
