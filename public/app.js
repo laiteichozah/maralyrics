@@ -4238,7 +4238,7 @@ function initHymnalPromotion() {
 
 // "Buy me a coffee": the floating support button from Buy Me a Coffee (the snippet from its dashboard, attribute for attribute).
 // Unlike an ad it is a plain script: it runs on the page itself and cannot be fenced in a sandboxed frame. So it is kept to the public
-// pages (never the sign-in and account pages, where a password is typed), is never loaded for crawlers or automated browsers, and
+// pages (never the sign-in and account pages, where a password is typed, and not the donation page, which has the real button), is never loaded for crawlers or automated browsers, and
 // waits for the visitor's first touch, tap, key or scroll and for the cookie banner to be answered (so it never covers the banner), and
 // is skipped on a VPN or hosting network, from which Buy Me a Coffee cannot be opened (see onVpnNetwork).
 // On a song page it sits higher, clear of the Previous/Next bar.
@@ -4283,7 +4283,7 @@ async function startSupportWidget() {
 }
 
 function initSupportWidget() {
-  if (/^\/(account|my-profile)(\.html)?\/?$/.test(window.location.pathname)) return;
+  if (/^\/(account|my-profile|donate)(\.html)?\/?$/.test(window.location.pathname)) return;
   const start = () => afterFirstInteraction(startSupportWidget, 2000);
   if (typeof CookieConsent === 'undefined' || CookieConsent.hasResponded()) start();
   else document.addEventListener('ml:consent-chosen', start, { once: true });
