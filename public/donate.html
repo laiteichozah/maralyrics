@@ -27,7 +27,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css" />
+  <!-- A returning visitor's service worker serves /style.css from its old cache until it updates, so a donation page opened right after a deploy
+       would show without its styles. A versioned address is not in that cache, so it is fetched fresh. Raise ?v= when the donation styles change. -->
+  <link rel="stylesheet" href="/style.css?v=2" />
 </head>
 <body>
 
