@@ -160,8 +160,8 @@ const consent = read('public/consent.js');
 check((consent.match(/ml:consent-chosen/g) || []).length === 2, 'consent.js announces a choice both when the visitor accepts and when they choose "Essential only"');
 const withWidgetAddress = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => /\.(html|js|css|json|txt)$/.test(f) && /buymeacoffee/.test(read(`public/${f}`)));
 // The widget's script is loaded by app.js alone. Other files may only NAME the Buy Me a Coffee address: the Privacy Policy, the English
-// texts, and the donation page (a plain link; see check-donate-page.mjs).
-check(['app.js', 'privacy.html'].every((f) => withWidgetAddress.includes(f)) && withWidgetAddress.every((f) => ['app.js', 'privacy.html', 'donate.html', 'locales/en.json'].includes(f)), `the widget's address is only in app.js, the policy, the donation page and the English texts (found: ${withWidgetAddress.join(', ')})`);
+// texts, the donation page (a plain link; see check-donate-page.mjs) and the release notes (public/releases.json, generated).
+check(['app.js', 'privacy.html'].every((f) => withWidgetAddress.includes(f)) && withWidgetAddress.every((f) => ['app.js', 'privacy.html', 'donate.html', 'releases.json', 'locales/en.json'].includes(f)), `the widget's address is only in app.js, the policy, the donation page, the release notes and the English texts (found: ${withWidgetAddress.join(', ')})`);
 check(!/cdnjs\.buymeacoffee|widget\.prod/.test(read('public/donate.html')), 'the donation page only links to Buy Me a Coffee; it never loads its script');
 check(/Buy Me a Coffee/.test(read('public/privacy.html')) && /Buy Me a Coffee/.test(read('public/locales/en.json')), 'the Privacy Policy names Buy Me a Coffee');
 check(/skips the button for VPN and hosting networks/.test(read('public/privacy.html')) && /skips the button for VPN and hosting networks/.test(read('public/locales/en.json')), 'and says the VPN check is made and that nothing about it is stored');
